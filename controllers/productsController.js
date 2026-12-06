@@ -57,3 +57,90 @@ module.exports={
     getProducts,
     getProductsById
 };
+
+/*create a new product*/
+const createProduct=async(req,res)=>{
+    try{
+        const{
+            product_name,
+            description,
+            price,
+            stock_quantity,
+            category_id
+        }=req.body;
+
+        const result=await pool.query(
+            `INSERT INTO products(product_name,description,price,stock_quantity,category_id)
+            VALUES($1,$2,$3,$4,$5) RETURNING *`,
+            [product_name,description,price,stock_quantity,category_id]
+        );
+
+        res.status(201).json({
+        message: 'Product created successfully',
+        product: result.rows[0]
+    });
+
+    }catch(error){
+        res.status(500).json({
+            message:error.message
+        })
+      }
+    };
+module.exports={
+    getProducts,
+    getProductsById,
+    createProduct
+};
+
+
+/*Update a product*/
+const updateProduct=async (req,res)=>{
+    try{
+        const{id}=req.params;
+        
+        const{
+    
+            product_name,
+            description,
+            price,
+            stock_quantity,
+            category_id,
+    }=req.body;
+        
+    const result=await pool.query(
+            `UPDATE products SET product_name=$1,
+            description=$2,
+            price=$3,
+            stock_quantity=$4,
+            category_id=$5,
+            WHERE id=$6
+            RETURNING*`,
+            [
+                product_name,
+                description,
+                price,
+                stock_quantity,
+                category_id,
+                id
+            ]
+            
+       );
+
+       if (result.rows.length===0){
+        return res.status(404).json({
+            message:'Product not found'
+        });
+
+       }catch(error){
+        res.status(500).json({
+            message:error.message
+        });
+    }
+};
+
+module.exports={
+    getProducts,
+    getProductsById,
+    createProduct,
+    updateProduct
+};
