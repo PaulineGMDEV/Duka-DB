@@ -3,7 +3,7 @@ const pool = require('../db');
 const getCategories = async (req, res) => {
     try {
         const result = await pool.query(
-            'SELECT id, category_name FROM categories'
+            'SELECT id, category_name, description, created_at FROM categories'
         );
         return res.status(200).json(result.rows);
     } catch (error) {
@@ -14,7 +14,8 @@ const getCategories = async (req, res) => {
 const getCategoryById = async (req, res) => {
     try {
         const result = await pool.query(
-            'SELECT id, category_name FROM categories WHERE id = $1',
+            `SELECT id, category_name, description, created_at
+            FROM categories WHERE id = $1`,
             [req.params.id]
         );
         if (result.rows.length === 0) {
@@ -28,16 +29,16 @@ const getCategoryById = async (req, res) => {
 
 const createCategory = async (req, res) => {
     try {
-        const { category_name } = req.body || {};
+        const { category_name, description } = req.body || {};
         if (category_name === undefined) {
             return res.status(400).json({ message: 'category_name is required' });
         }
 
         const result = await pool.query(
-            `INSERT INTO categories (category_name)
-            VALUES ($1)
-            RETURNING id, category_name`,
-            [category_name]
+            `INSERT INTO categories (category_name, description)
+            VALUES ($1, $2)
+            RETURNING id, category_name, description, created_at`,
+            [category_name, description === undefined ? null : description]
         );
         return res.status(201).json({
             message: 'Category created successfully',
@@ -51,17 +52,17 @@ const createCategory = async (req, res) => {
 
 const updateCategory = async (req, res) => {
     try {
-        const { category_name } = req.body || {};
+        const { category_name, description } = req.body || {};
         if (category_name === undefined) {
             return res.status(400).json({ message: 'category_name is required' });
         }
 
         const result = await pool.query(
             `UPDATE categories
-            SET category_name = $1
-            WHERE id = $2
-            RETURNING id, category_name`,
-            [category_name, req.params.id]
+            SET category_name = $1, description = $2
+            WHERE id = $3
+            RETURNING id, category_name, description, created_at`,
+            [category_name, description === undefined ? null : description, req.params.id]
         );
         if (result.rows.length === 0) {
             return res.status(404).json({ message: 'Category not found' });

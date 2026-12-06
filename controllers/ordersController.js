@@ -3,7 +3,7 @@ const pool = require('../db');
 const getOrders = async (req, res) => {
     try {
         const result = await pool.query(
-            'SELECT id, user_id, order_date, total_amount FROM orders'
+            'SELECT id, user_id, order_date, total_amount, status FROM orders'
         );
         return res.status(200).json(result.rows);
     } catch (error) {
@@ -14,7 +14,8 @@ const getOrders = async (req, res) => {
 const getOrderById = async (req, res) => {
     try {
         const result = await pool.query(
-            'SELECT id, user_id, order_date, total_amount FROM orders WHERE id = $1',
+            `SELECT id, user_id, order_date, total_amount, status
+            FROM orders WHERE id = $1`,
             [req.params.id]
         );
         if (result.rows.length === 0) {
@@ -26,9 +27,9 @@ const getOrderById = async (req, res) => {
     }
 };
 
-const validateOrder = ({ user_id, order_date, total_amount }) => (
-    user_id === undefined || order_date === undefined || total_amount === undefined
-        ? 'user_id, order_date, and total_amount are required'
+const validateOrder = ({ total_amount }) => (
+    total_amount === undefined
+        ? 'total_amount is required'
         : null
 );
 
@@ -41,10 +42,15 @@ const createOrder = async (req, res) => {
         }
 
         const result = await pool.query(
-            `INSERT INTO orders (user_id, order_date, total_amount)
-            VALUES ($1, $2, $3)
-            RETURNING id, user_id, order_date, total_amount`,
-            [body.user_id, body.order_date, body.total_amount]
+            `INSERT INTO orders (user_id, order_date, total_amount, status)
+            VALUES ($1, $2, $3, $4)
+            RETURNING id, user_id, order_date, total_amount, status`,
+            [
+                body.user_id === undefined ? null : body.user_id,
+                body.order_date === undefined ? null : body.order_date,
+                body.total_amount,
+                body.status === undefined ? null : body.status
+            ]
         );
         return res.status(201).json({
             message: 'Order created successfully',
@@ -66,10 +72,16 @@ const updateOrder = async (req, res) => {
 
         const result = await pool.query(
             `UPDATE orders
-            SET user_id = $1, order_date = $2, total_amount = $3
-            WHERE id = $4
-            RETURNING id, user_id, order_date, total_amount`,
-            [body.user_id, body.order_date, body.total_amount, req.params.id]
+            SET user_id = $1, order_date = $2, total_amount = $3, status = $4
+            WHERE id = $5
+            RETURNING id, user_id, order_date, total_amount, status`,
+            [
+                body.user_id === undefined ? null : body.user_id,
+                body.order_date === undefined ? null : body.order_date,
+                body.total_amount,
+                body.status === undefined ? null : body.status,
+                req.params.id
+            ]
         );
         if (result.rows.length === 0) {
             return res.status(404).json({ message: 'Order not found' });

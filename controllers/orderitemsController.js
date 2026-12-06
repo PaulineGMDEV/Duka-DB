@@ -3,7 +3,7 @@ const pool = require('../db');
 const getOrderItems = async (req, res) => {
     try {
         const result = await pool.query(
-            'SELECT id, order_id, product_id, quantity, unit_price FROM orderitems'
+            'SELECT id, order_id, product_id, quantity, price FROM order_items'
         );
         return res.status(200).json(result.rows);
     } catch (error) {
@@ -14,8 +14,8 @@ const getOrderItems = async (req, res) => {
 const getOrderItemById = async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT id, order_id, product_id, quantity, unit_price
-            FROM orderitems WHERE id = $1`,
+            `SELECT id, order_id, product_id, quantity, price
+            FROM order_items WHERE id = $1`,
             [req.params.id]
         );
         if (result.rows.length === 0) {
@@ -27,10 +27,9 @@ const getOrderItemById = async (req, res) => {
     }
 };
 
-const validateOrderItem = ({ order_id, product_id, quantity, unit_price }) => (
-    order_id === undefined || product_id === undefined ||
-    quantity === undefined || unit_price === undefined
-        ? 'order_id, product_id, quantity, and unit_price are required'
+const validateOrderItem = ({ quantity, price }) => (
+    quantity === undefined || price === undefined
+        ? 'quantity and price are required'
         : null
 );
 
@@ -43,10 +42,15 @@ const createOrderItem = async (req, res) => {
         }
 
         const result = await pool.query(
-            `INSERT INTO orderitems (order_id, product_id, quantity, unit_price)
+            `INSERT INTO order_items (order_id, product_id, quantity, price)
             VALUES ($1, $2, $3, $4)
-            RETURNING id, order_id, product_id, quantity, unit_price`,
-            [body.order_id, body.product_id, body.quantity, body.unit_price]
+            RETURNING id, order_id, product_id, quantity, price`,
+            [
+                body.order_id === undefined ? null : body.order_id,
+                body.product_id === undefined ? null : body.product_id,
+                body.quantity,
+                body.price
+            ]
         );
         return res.status(201).json({
             message: 'Order item created successfully',
@@ -67,11 +71,17 @@ const updateOrderItem = async (req, res) => {
         }
 
         const result = await pool.query(
-            `UPDATE orderitems
-            SET order_id = $1, product_id = $2, quantity = $3, unit_price = $4
+            `UPDATE order_items
+            SET order_id = $1, product_id = $2, quantity = $3, price = $4
             WHERE id = $5
-            RETURNING id, order_id, product_id, quantity, unit_price`,
-            [body.order_id, body.product_id, body.quantity, body.unit_price, req.params.id]
+            RETURNING id, order_id, product_id, quantity, price`,
+            [
+                body.order_id === undefined ? null : body.order_id,
+                body.product_id === undefined ? null : body.product_id,
+                body.quantity,
+                body.price,
+                req.params.id
+            ]
         );
         if (result.rows.length === 0) {
             return res.status(404).json({ message: 'Order item not found' });
@@ -89,7 +99,7 @@ const updateOrderItem = async (req, res) => {
 const deleteOrderItem = async (req, res) => {
     try {
         const result = await pool.query(
-            'DELETE FROM orderitems WHERE id = $1 RETURNING id',
+            'DELETE FROM order_items WHERE id = $1 RETURNING id',
             [req.params.id]
         );
         if (result.rows.length === 0) {
