@@ -1,0 +1,21 @@
+$kind: http-request
+name: http://localhost:3000/products
+description: ""
+url: http://localhost:3000/products
+method: GET
+body:
+  type: json
+  content: "{\r
+
+    \     \"product_name\":\"HP Laptop\",\r
+
+    \     \"description\":\"Core i5 Laptop\",\r
+
+    \     \"price\":45000,\r
+
+    \     \"stock_quantity\":10,\r
+
+    \     \"category_id\":1\r
+
+    }"
+order: 1000
