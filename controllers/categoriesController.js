@@ -1,95 +1,126 @@
-const pool = require('../db');
 
+const categoriesService = require('../services/categoriesService');
+
+// Get all categories
 const getCategories = async (req, res) => {
     try {
-        const result = await pool.query(
-            'SELECT id, category_name, description, created_at FROM categories'
-        );
-        return res.status(200).json(result.rows);
+        const categories = await categoriesService.getCategories();
+
+        return res.status(200).json(categories);
     } catch (error) {
-        return res.status(500).json({ message: error.message });
+        return res.status(500).json({
+            message: error.message
+        });
     }
 };
 
+// Get one category by ID
 const getCategoryById = async (req, res) => {
     try {
-        const result = await pool.query(
-            `SELECT id, category_name, description, created_at
-            FROM categories WHERE id = $1`,
-            [req.params.id]
-        );
-        if (result.rows.length === 0) {
-            return res.status(404).json({ message: 'Category not found' });
+        const { id } = req.params;
+
+        const category = await categoriesService.getCategoryById(id);
+
+        if (!category) {
+            return res.status(404).json({
+                message: 'Category not found'
+            });
         }
-        return res.status(200).json(result.rows[0]);
+
+        return res.status(200).json(category);
     } catch (error) {
-        return res.status(500).json({ message: error.message });
+        return res.status(500).json({
+            message: error.message
+        });
     }
 };
 
+// Create a category
 const createCategory = async (req, res) => {
     try {
         const { category_name, description } = req.body || {};
+
         if (category_name === undefined) {
-            return res.status(400).json({ message: 'category_name is required' });
+            return res.status(400).json({
+                message: 'category_name is required'
+            });
         }
 
-        const result = await pool.query(
-            `INSERT INTO categories (category_name, description)
-            VALUES ($1, $2)
-            RETURNING id, category_name, description, created_at`,
-            [category_name, description === undefined ? null : description]
-        );
+        const category = await categoriesService.createCategory({
+            category_name,
+            description
+        });
+
         return res.status(201).json({
             message: 'Category created successfully',
-            category: result.rows[0]
+            category
         });
     } catch (error) {
         const status = error.code === '23505' ? 409 : 500;
-        return res.status(status).json({ message: error.message });
+
+        return res.status(status).json({
+            message: error.message
+        });
     }
 };
 
+// Update a category
 const updateCategory = async (req, res) => {
     try {
         const { category_name, description } = req.body || {};
+
         if (category_name === undefined) {
-            return res.status(400).json({ message: 'category_name is required' });
+            return res.status(400).json({
+                message: 'category_name is required'
+            });
         }
 
-        const result = await pool.query(
-            `UPDATE categories
-            SET category_name = $1, description = $2
-            WHERE id = $3
-            RETURNING id, category_name, description, created_at`,
-            [category_name, description === undefined ? null : description, req.params.id]
-        );
-        if (result.rows.length === 0) {
-            return res.status(404).json({ message: 'Category not found' });
+        const { id } = req.params;
+
+        const category = await categoriesService.updateCategory(id, {
+            category_name,
+            description
+        });
+
+        if (!category) {
+            return res.status(404).json({
+                message: 'Category not found'
+            });
         }
+
         return res.status(200).json({
             message: 'Category updated successfully',
-            category: result.rows[0]
+            category
         });
     } catch (error) {
         const status = error.code === '23505' ? 409 : 500;
-        return res.status(status).json({ message: error.message });
+
+        return res.status(status).json({
+            message: error.message
+        });
     }
 };
 
+// Delete a category
 const deleteCategory = async (req, res) => {
     try {
-        const result = await pool.query(
-            'DELETE FROM categories WHERE id = $1 RETURNING id',
-            [req.params.id]
-        );
-        if (result.rows.length === 0) {
-            return res.status(404).json({ message: 'Category not found' });
+        const { id } = req.params;
+
+        const category = await categoriesService.deleteCategory(id);
+
+        if (!category) {
+            return res.status(404).json({
+                message: 'Category not found'
+            });
         }
+
         return res.status(204).send();
     } catch (error) {
         const status = error.code === '23503' ? 409 : 500;
-        return res.status(status).json({ message: error.message });
+
+        return res.status(status).json({
+            message: error.message
+        });
     }
 };
 

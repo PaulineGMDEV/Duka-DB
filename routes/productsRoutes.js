@@ -1,28 +1,22 @@
-const express=require('express');
-const router=express.Router();
 
-const{
-    getProducts,
-    getProductsById,
-    createProduct,
-    updateProduct,
-    deleteProduct
-}=require('../controllers/productsController');
+const express = require('express');
+const router = express.Router();
 
-/*GET all products*/
-router.get('/',getProducts);
+const productsController = require('../controllers/productsController');
 
-/*GET product by id*/
-router.get('/:id',getProductsById);
+// GET all products
+router.get('/', productsController.getProducts);
 
-/*POST create a new product*/
-router.post('/',createProduct);
+// GET one product
+router.get('/:id', productsController.getProductById);
 
-/*PUT update a product*/
-router.put('/:id',updateProduct);
+// CREATE a product
+router.post('/', productsController.createProduct);
 
-/*DELETE a product*/
-router.delete('/:id',deleteProduct);
+// UPDATE a product
+router.put('/:id', productsController.updateProduct);
 
-module.exports=router;
+// DELETE a product
+router.delete('/:id', productsController.deleteProduct);
 
+module.exports = router;
